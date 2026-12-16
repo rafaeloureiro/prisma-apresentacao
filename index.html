@@ -67,7 +67,28 @@ code { font-size: .92em; overflow-wrap: anywhere; }
 .limites p { max-width: 60ch; } .limites p:last-child { margin: 0; }
 pre { background: var(--papel); border: 1px solid var(--linha); border-radius: .5rem; padding: 1rem 1.2rem; overflow-x: auto;
       font-size: .92rem; line-height: 1.6; margin: .5rem 0 1.75rem; }
+.filme { position: relative; aspect-ratio: 16/10; margin: 2.5rem 0 0; border: 1px solid var(--linha); border-radius: .5rem; overflow: hidden; }
+.filme iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.conta { display: flex; gap: .5rem; margin: 1.5rem 0 1rem; }
+.demo button { font: inherit; color: var(--tinta); background: var(--papel); border: 1px solid var(--linha); border-radius: .4rem; padding: .35rem .9rem; cursor: pointer; }
+.demo button:hover { border-color: var(--verde); } .demo button:focus-visible { outline: 3px solid var(--verde); outline-offset: 2px; }
+.conta button[aria-pressed=true] { background: var(--claro); color: var(--verde); border-color: var(--verde); font-weight: 600; } .conta b { font-weight: inherit; }
+#cartoes { min-height: 8rem; } #cartoes .cartao { margin-bottom: .8rem; transition: opacity .35s, transform .35s; } #cartoes .sai { opacity: 0; transform: translateX(3rem); }
+#cartoes .cartao p { margin: .2rem 0 .8rem; } #cartoes .num { color: var(--apagado); font-size: .95rem; margin-left: .5rem; }
+.dica { font-size: .95rem; }
+/* movimento ao chegar em cada parte; sem JavaScript ou com movimento reduzido, tudo já aparece pronto */
+.mexe .anima mark { background-size: 0 100%; background-image: linear-gradient(var(--ocre-claro), var(--ocre-claro)); background-color: transparent; background-repeat: no-repeat; transition: background-size .7s .3s; }
+.mexe .anima.vista mark { background-size: 100% 100%; }
+.mexe .exemplo.anima dl > * { opacity: 0; transition: opacity .5s; } .mexe .exemplo.vista dl > * { opacity: 1; }
+.mexe .exemplo.vista dl > :nth-child(n+1) { transition-delay: .7s; } .mexe .exemplo.vista dl > :nth-child(n+3) { transition-delay: 1.2s; } .mexe .exemplo.vista dl > :nth-child(n+5) { transition-delay: 1.7s; }
+.dia::after { content: ""; position: absolute; left: 0; top: calc(4rem - 1px); height: 4px; width: 75%; background: var(--verde); transform-origin: 0 0; }
+.mexe .dia::after { transform: scaleX(0); transition: transform 2.4s linear; } .mexe .dia.vista::after { transform: none; }
+.mexe .dia span { opacity: .25; transition: opacity .3s; } .mexe .dia.vista span { opacity: 1; }
+.mexe .dia.vista span:nth-of-type(1) { transition-delay: 1.05s; } .mexe .dia.vista span:nth-of-type(2) { transition-delay: 1.65s; } .mexe .dia.vista span:nth-of-type(3) { transition-delay: 2.35s; }
+.mexe .passos.anima li { opacity: .15; transition: opacity .5s; } .mexe .passos.vista li { opacity: 1; }
+.mexe .passos.vista li:nth-child(2) { transition-delay: .5s; } .mexe .passos.vista li:nth-child(3) { transition-delay: 1s; } .mexe .passos.vista li:nth-child(4) { transition-delay: 1.5s; } .mexe .passos.vista li:nth-child(5) { transition-delay: 2s; }
 @media (max-width: 680px) {
+  .filme { aspect-ratio: 3/5; }
   .exemplo { grid-template-columns: 1fr; }
   .passos li { grid-template-columns: 2.2rem 1fr; } .passos p { grid-column: 2; }
   .limites { padding: 1.5rem; }
@@ -85,7 +106,9 @@ pre { background: var(--papel); border: 1px solid var(--linha); border-radius: .
 <p class="intro">O Prisma consulta o Diário de Justiça Eletrônico Nacional três vezes por dia, guarda cada publicação,
 resume com IA e avisa por e-mail quando sai uma nova.</p>
 
-<figure class="exemplo">
+<div class="filme"><iframe src="animacao.html#quadro" title="Apresentação animada do Prisma, com narração" allow="autoplay; fullscreen"></iframe></div>
+
+<figure class="exemplo anima">
   <div>
     <p>Como sai no DJEN</p>
     <p class="bruto">Intimem-se as partes para que se manifestem sobre o laudo pericial, no prazo de <mark>15 dias</mark>.
@@ -110,7 +133,7 @@ resume com IA e avisa por e-mail quando sai uma nova.</p>
 
 <section>
   <h2>Três consultas por dia</h2>
-  <div class="dia" role="img" aria-label="Consultas às 8h, 12h30 e 18h">
+  <div class="dia anima" role="img" aria-label="Consultas às 8h, 12h30 e 18h">
     <span style="left:33.3%">8h</span><span style="left:52.1%">12h30</span><span style="left:75%">18h</span>
     <small style="left:0">0h</small><small style="right:0">24h</small>
   </div>
@@ -123,11 +146,16 @@ resume com IA e avisa por e-mail quando sai uma nova.</p>
   <p>Em <strong>Publicações</strong> aparece o que <strong>ainda falta tratar</strong>, da publicação mais nova para a mais antiga.
   Não é só o último mês: a lista acumula até cada uma ser marcada como tratada, e nada é apagado.</p>
   <p>Pela OAB, ela começa 30 dias antes do cadastro. Pelo número do processo, traz todas as que o DJEN tiver.</p>
+  <div class="demo">
+    <p class="conta" aria-live="polite"><button type="button" data-ver="tratar" aria-pressed="true">A tratar (<b id="n1">3</b>)</button><button type="button" data-ver="tratada" aria-pressed="false">Tratadas (<b id="n2">0</b>)</button></p>
+    <div id="cartoes"></div>
+    <p class="apagado dica">Experimente: marque uma publicação como tratada. Os dados são inventados.</p>
+  </div>
 </section>
 
 <section>
   <h2>O caminho de uma publicação</h2>
-  <ol class="passos">
+  <ol class="passos anima">
     <li><h3>Consulta</h3><p>Um servidor na AWS, em São Paulo, busca no DJEN pelas OABs e pelos processos cadastrados.</p></li>
     <li><h3>Registro</h3><p>A publicação vai para o banco, no Supabase. Alteração ou cancelamento vira uma versão nova, e nada é apagado.</p></li>
     <li><h3>Resumo</h3><p>A IA (Groq) resume as publicações novas, e o Prisma confere o resumo contra o texto.</p></li>
@@ -163,6 +191,36 @@ resume com IA e avisa por e-mail quando sai uma nova.</p>
   </ol>
   <p style="margin-top:1.5rem">O retorno da advogada sobre o módulo 1 entra desde já.</p>
 </section>
+
+<script>
+// movimento quando a parte entra na tela
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
+  document.documentElement.classList.add("mexe");
+  const olho = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("vista"); olho.unobserve(e.target); } }), { threshold: .3 });
+  document.querySelectorAll(".anima").forEach(e => olho.observe(e));
+}
+// demonstração da primeira tela, com dados inventados
+const pubs = [["TJRJ", "9000001-47.2025.8.19.0001", "Intimação, despacho", "Manifestação sobre o laudo pericial, em 15 dias."],
+  ["TJRJ", "9000004-02.2025.8.19.0001", "Intimação, sentença", "O pedido foi julgado procedente em parte."],
+  ["STJ", "9000002-32.2025.8.19.0001", "Intimação, vista", "A parte pode impugnar os embargos de declaração."]].map(p => ({ p, tratada: false }));
+let ver = "tratar";
+function lista() {
+  const c = document.getElementById("cartoes"), mostra = pubs.filter(x => x.tratada === (ver === "tratada"));
+  document.getElementById("n1").textContent = pubs.filter(x => !x.tratada).length;
+  document.getElementById("n2").textContent = pubs.filter(x => x.tratada).length;
+  document.querySelectorAll("[data-ver]").forEach(b => b.setAttribute("aria-pressed", b.dataset.ver === ver));
+  c.innerHTML = mostra.length ? "" : '<p class="apagado">' + (ver === "tratar" ? "Nada a tratar. Veja em Tratadas." : "Nenhuma publicação tratada ainda.") + "</p>";
+  for (const x of mostra) {
+    const [tribunal, numero, titulo, texto] = x.p, d = document.createElement("div");
+    d.className = "cartao";
+    d.innerHTML = `<span class="selo">${tribunal}</span><span class="num">${numero}</span><h3>${titulo}</h3><p>${texto}</p><button type="button">${x.tratada ? "Voltar para A tratar" : "Marcar como tratada"}</button>`;
+    d.querySelector("button").onclick = () => { d.classList.add("sai"); setTimeout(() => { x.tratada = !x.tratada; lista(); }, 350); };
+    c.append(d);
+  }
+}
+document.querySelectorAll("[data-ver]").forEach(b => b.onclick = () => { ver = b.dataset.ver; lista(); });
+lista();
+</script>
 </main>
 </div>
 </body>
