@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prisma, apresentação animada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Newsreader:opsz,wght@6..72,500&display=swap">
+<style>
+/* Dados inventados. O palco tem tamanho fixo e é escalado para caber na tela; deitado (1280x720) ou em pé (720x1180).
+   Todo o movimento é função do tempo: abrir com #t=25 mostra o segundo 25 parado. */
+:root { --verde:#1E4538; --fundo:#F4F6F4; --papel:#FFFFFF; --tinta:#18211D; --apagado:#54615C; --linha:#D6DDD9;
+        --claro:#E6ECE8; --ocre:#66500F; --ocre-claro:#F4EDD6; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { background: var(--fundo); color: var(--tinta); font: 18px/1.5 Figtree, system-ui, sans-serif; overflow: hidden;
+       display: flex; flex-direction: column; }
+#area { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+#palco { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; transform-origin: 0 0; }
+.serifa, h1, h2, h3 { font-family: Newsreader, Georgia, serif; font-weight: 500; }
+.fala { position: absolute; left: 72px; top: 0; width: 440px; height: 720px; display: flex; flex-direction: column;
+        justify-content: center; opacity: 0; }
+.fala h2 { font-size: 46px; line-height: 1.12; letter-spacing: -.02em; color: var(--verde); text-wrap: balance; }
+.fala p { font-size: 22px; line-height: 1.45; color: var(--apagado); margin-top: 18px; }
+#visual { position: absolute; left: 570px; top: 50px; width: 640px; height: 620px; }
+.hora { align-self: flex-start; font-size: 20px; font-weight: 600; color: var(--ocre); background: var(--ocre-claro); border-radius: 6px; padding: 5px 13px; margin-bottom: 18px; font-variant-numeric: tabular-nums; }
+.em-pe .hora { font-size: 25px; }
+#aro { left: -6px; top: -6px; width: 133px; height: 47px; border: 3px solid var(--verde); border-radius: 10px; opacity: 0; }
+#app .quando i { font-style: normal; position: absolute; left: 0; top: 0; white-space: nowrap; } #q2 { opacity: 0; }
+.em-pe .fala { left: 40px; top: 30px; width: 640px; height: 390px; justify-content: flex-end; }
+.em-pe .fala h2 { font-size: 52px; } .em-pe .fala p { font-size: 27px; }
+.em-pe #visual { left: 40px; top: 470px; }
+#visual > * { position: absolute; }
+
+#muro { inset: 0; }
+#muro i { position: absolute; width: 145px; height: 123px; background: var(--papel); border: 1px solid var(--linha); border-radius: 4px; padding: 14px 13px; }
+#muro b { display: block; height: 5px; border-radius: 2px; background: var(--linha); margin-bottom: 8px; }
+#faixa { left: 0; top: -70px; width: 640px; height: 70px; opacity: 0; border-bottom: 3px solid var(--verde);
+         background: linear-gradient(transparent, rgba(30,69,56,.14)); }
+#trilho { left: 0; top: 540px; width: 640px; height: 70px; opacity: 0; }
+#trilho::before { content: ""; position: absolute; left: 0; right: 0; top: 48px; height: 2px; background: var(--linha); }
+#trilho span { position: absolute; top: 0; transform: translateX(-50%); font: 500 28px/1 Newsreader, Georgia, serif; color: var(--verde); }
+#trilho em { position: absolute; top: 41px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; border: 3px solid var(--verde);
+             background: var(--fundo); }
+#passa { position: absolute; left: 0; top: 47px; height: 4px; width: 640px; background: var(--verde); transform: scaleX(0); transform-origin: 0 0; }
+
+#folha { left: 0; top: 0; width: 520px; height: 440px; transform-origin: 0 0; transform: translate(322px,135px) scale(.279);
+         background: var(--papel); border: 1px solid var(--linha); border-radius: 8px; padding: 38px 40px; font-size: 25px; line-height: 1.6; }
+#folha p + p { margin-top: 22px; }
+#contorno { position: absolute; inset: -2px; border: 5px solid var(--verde); border-radius: 9px; opacity: 0; }
+mark { color: inherit; background: linear-gradient(var(--ocre-claro), var(--ocre-claro)) no-repeat 0 0 / 0 100%; padding: 2px 0; border-radius: 3px; }
+#conferido { left: 345px; top: 70px; width: 290px; opacity: 0; }
+#conferido h3 { font-size: 27px; line-height: 1.2; color: var(--verde); } #conferido p { color: var(--apagado); margin-top: 8px; }
+
+.cartao { background: var(--papel); border: 1px solid var(--linha); border-radius: 8px; padding: 18px 22px; }
+.selo { display: inline-block; font-size: 14px; font-weight: 600; padding: 1px 9px; border-radius: 5px; background: var(--claro); color: var(--verde); margin-right: 8px; }
+.selo.mudou { background: var(--ocre-claro); color: var(--ocre); }
+.num { color: var(--apagado); font-size: 15.5px; font-variant-numeric: tabular-nums; }
+.cartao h3 { font-size: 23px; line-height: 1.3; margin-top: 5px; }
+#resumo { left: 0; top: 292px; width: 640px; opacity: 0; padding: 24px 28px; }
+#resumo .l { opacity: 0; font-size: 19px; margin-top: 10px; }
+
+#email { left: 20px; top: 85px; width: 600px; opacity: 0; background: var(--papel); border: 1px solid var(--linha); border-radius: 8px; overflow: hidden; }
+#email header { padding: 24px 30px; border-bottom: 1px solid var(--linha); }
+#email header h3 { font-size: 28px; line-height: 1.25; } #email header p { color: var(--apagado); margin-top: 4px; }
+#email .corpo { padding: 24px 30px 30px; }
+#email .caixa { background: var(--claro); border-radius: 6px; padding: 16px 20px; margin-bottom: 22px; }
+
+#app { inset: 0; opacity: 0; background: var(--fundo); border: 1px solid var(--linha); border-radius: 10px; overflow: hidden; box-shadow: 0 18px 50px -24px rgba(30,69,56,.35); }
+#app > * { position: absolute; }
+#app .nome { left: 26px; top: 16px; font-size: 32px; line-height: 1.2; color: var(--verde); }
+#app .quando { left: 26px; top: 56px; color: var(--apagado); font-size: 15px; }
+#app .botao { right: 26px; top: 26px; background: var(--papel); border: 1px solid var(--linha); border-radius: 7px; padding: 7px 14px; font-size: 16px; }
+#abas { left: 26px; right: 26px; top: 94px; height: 34px; border-bottom: 1px solid var(--linha); font-size: 16px; }
+#abas span { position: absolute; top: 2px; }
+#risco { position: absolute; left: 0; bottom: -2px; height: 3px; width: 88px; background: var(--verde); }
+.tela { left: 26px; right: 26px; top: 142px; bottom: 0; }
+.tela > * { position: absolute; }
+#conta { display: flex; border: 1px solid var(--linha); border-radius: 7px; overflow: hidden; font-size: 15.5px; background: var(--papel); }
+#conta > span { display: grid; padding: 6px 14px; } #conta > span + span { border-left: 1px solid var(--linha); }
+#conta > span:first-child { background: var(--claro); color: var(--verde); font-weight: 600; }
+#conta i { font-style: normal; grid-area: 1/1; } #conta .b { opacity: 0; }
+.item { left: 0; right: 0; height: 142px; padding: 13px 18px; }
+.item h3 { font-size: 20px; margin-top: 2px; } .item p { font-size: 15.5px; color: var(--apagado); }
+.item .acoes { margin-top: 8px; font-size: 15px; display: flex; gap: 22px; align-items: center; }
+.item .acoes b { font-weight: 400; border: 1px solid var(--linha); border-radius: 6px; padding: 3px 11px; }
+#i1, #i1b { top: 50px; } #i2 { top: 204px; } #i3 { top: 358px; } #i1b { opacity: 0; }
+#integral { left: 0; right: 0; bottom: 0; height: 400px; background: var(--papel); border-top: 1px solid var(--linha); padding: 28px 34px;
+            transform: translateY(410px); box-shadow: 0 -14px 40px -20px rgba(30,69,56,.35); }
+#integral h3 { font-size: 26px; margin-bottom: 12px; } #integral p { font-size: 20px; line-height: 1.65; }
+#cadastro { opacity: 0; }
+#cadastro .campo { left: 0; right: 0; } #cadastro label { display: block; font-weight: 600; font-size: 17px; margin-bottom: 6px; }
+#cadastro .campo div { background: var(--papel); border: 1px solid var(--linha); border-radius: 7px; height: 48px; padding: 10px 16px; font-size: 18px; white-space: nowrap; }
+#cadastro .campo div span { display: inline-block; clip-path: inset(0 100% 0 0); }
+#seta { left: 0; top: 0; width: 30px; height: 36px; opacity: 0; transform: translate(560px,560px); }
+#toque { left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--verde); opacity: 0; }
+
+#limite { left: 0; top: 110px; width: 640px; background: var(--verde); color: #F4F6F4; border-radius: 10px; padding: 52px 54px; opacity: 0; }
+#limite p { font-size: 20px; color: #DCE6E1; margin-bottom: 26px; } #limite ol { padding-left: 1.1em; } #limite li { font: 500 33px/1.25 Newsreader, Georgia, serif; padding-left: 12px; } #limite li + li { margin-top: 22px; }
+#fim { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; opacity: 0; padding: 0 60px; }
+#fim h1 { font-size: 132px; line-height: 1; letter-spacing: -.035em; color: var(--verde); }
+#fim p { font-size: 29px; color: var(--apagado); margin-top: 22px; text-wrap: balance; }
+#fim a { color: var(--verde); font-size: 25px; margin-top: 34px; text-underline-offset: 6px; }
+#fim small { font-size: 18px; color: var(--apagado); margin-top: 44px; }
+
+#controles { display: flex; align-items: center; gap: 14px; padding: 10px 20px 14px; }
+#controles [hidden] { display: none; }
+#som { flex: none; min-width: 128px; }
+#controles button { font: 600 16px Figtree, system-ui, sans-serif; color: #fff; background: var(--verde); border: 0; border-radius: 7px; padding: 9px 0; width: 108px; cursor: pointer; }
+#controles input { flex: 1; min-width: 0; accent-color: var(--verde); height: 24px; }
+#controles output { color: var(--apagado); font-size: 15px; font-variant-numeric: tabular-nums; min-width: 86px; text-align: right; }
+#controles :focus-visible { outline: 3px solid var(--verde); outline-offset: 3px; }
+#comecar { position: absolute; inset: 0; width: 100%; border: 0; cursor: pointer; background: rgba(244,246,244,.82); display: grid; place-items: center; }
+#comecar[hidden] { display: none; }
+#comecar span { font: 600 24px Figtree, system-ui, sans-serif; color: #fff; background: var(--verde); border-radius: 10px; padding: 20px 34px; }
+#comecar small { font: 400 18px Figtree, system-ui, sans-serif; color: var(--tinta); margin-top: 110px; position: absolute; top: 50%; }
+#comecar:focus-visible span { outline: 3px solid var(--verde); outline-offset: 4px; }
+</style>
+</head>
+<body>
+<div id="area"><div id="palco">
+  <div class="fala"><h2>Todo dia, o DJEN publica milhares de textos</h2><p>Uma intimação importante pode estar no meio deles.</p></div>
+  <div class="fala"><h2>O Prisma procura para você</h2><p>Todos os dias, às 8h, às 12h30 e às 18h.</p></div>
+  <div class="fala"><h2>E encontra pela OAB ou pelo número do processo</h2><p>A OAB traz tudo que cita você. O número traz tudo daquele processo do TJRJ, mesmo sem citar a OAB.</p></div>
+  <div class="fala"><h2>A IA resume, o Prisma confere</h2><p>Se o resumo citar um prazo, uma data ou um valor que não está no texto, ele é descartado.</p></div>
+  <div class="fala"><span class=hora>Quarta, 18h05</span><h2>Chega um e-mail</h2><p>Com o resumo em cima e o texto integral embaixo. Sem novidade, sem e-mail.</p></div>
+  <div class="fala"><span class=hora>Quarta, 18h10</span><h2>A primeira tela mostra o que falta tratar</h2><p>São as publicações das OABs e dos processos cadastrados. Pela OAB, desde 30 dias antes do cadastro.</p></div>
+  <div class="fala"><span class=hora>Quarta, 18h11</span><h2>Você lê o texto integral</h2><p>E confirma o prazo no original e no tribunal.</p></div>
+  <div class="fala"><span class=hora>Quarta, 18h15</span><h2>Resolveu? Marque como tratada</h2><p>Ela sai da lista, e fica registrado quem marcou e quando.</p></div>
+  <div class="fala"><span class=hora>Sexta, 8h05</span><h2>O DJEN mudou o texto, e ela voltou</h2><p>Alteração e cancelamento geram aviso. A versão antiga continua guardada.</p></div>
+  <div class="fala"><span class=hora>Sexta, 8h10</span><h2>Caso novo? Cadastre o processo</h2><p>E escolha os e-mails que recebem os avisos.</p></div>
+  <div class="fala"><h2>O próximo módulo é o de prazos</h2><p>Até lá, a conferência é sua: o Prisma ainda não calcula prazo, e o resumo é de IA e pode errar.</p></div>
+
+  <div id="visual" aria-hidden="true">
+    <div id="muro"></div>
+    <div id="faixa"></div>
+    <div id="trilho"><div id="passa"></div><em style="left:33.3%"></em><em style="left:52.1%"></em><em style="left:75%"></em>
+      <span style="left:33.3%">8h</span><span style="left:52.1%">12h30</span><span style="left:75%">18h</span></div>
+    <div id="folha"><div id="contorno"></div><p>Processo <mark id="numero">9000001-47.2025.8.19.0001</mark></p><p>Intimem-se as partes para que se manifestem sobre o laudo pericial, no prazo de <mark class="prazo">15 dias</mark>.
+      Após, certifique-se e voltem conclusos.</p><p>Advogada: <mark id="oab">OAB/RJ 900001</mark></p></div>
+    <div id="conferido"><h3>Conferido com o original</h3><p>O prazo de 15 dias está mesmo no texto.</p></div>
+    <div id="resumo" class="cartao"><span class="selo">TJRJ</span><span class="num">9000001-47.2025.8.19.0001</span><h3>Intimação, despacho</h3>
+      <p class="l"><b>O que foi determinado:</b> as partes devem se manifestar sobre o laudo pericial.</p>
+      <p class="l"><b>Prazos citados:</b> <mark class="prazo">15 dias</mark> para manifestação.</p>
+      <p class="l"><b>Atenção:</b> depois do prazo, o processo volta para decisão.</p></div>
+    <div id="email"><header><h3>Atualização de processos - DJEN</h3><p>De: Prisma</p></header>
+      <div class="corpo"><div class="caixa"><b>Resumo</b><br>As partes devem se manifestar sobre o laudo pericial, em 15 dias.</div>
+      <b>Texto integral</b><p style="margin-top:6px">Intimem-se as partes para que se manifestem sobre o laudo pericial, no prazo de 15 dias. Após, certifique-se e voltem conclusos.</p></div></div>
+    <div id="app">
+      <div class="nome serifa">Prisma</div><div class="quando"><i id="q1">Atualizado hoje às 18h02. Próxima consulta às 8h.</i><i id="q2">Atualizado hoje às 8h03. Próxima consulta às 12h30.</i></div><div class="botao">Atualizar agora</div>
+      <div id="abas"><span style="left:0">Publicações</span><span style="left:112px">Cadastro</span><span style="left:200px">Sistema</span><span style="left:284px">Ajuda</span><div id="risco"></div></div>
+      <div class="tela" id="lista"><div id="aro"></div>
+        <div id="conta"><span><i class="a">A tratar (3)</i><i class="b">A tratar (2)</i></span><span><i class="a">Tratadas (0)</i><i class="b">Tratadas (1)</i></span><span>Todas (3)</span></div>
+        <div class="cartao item" id="i3"><span class="selo">STJ</span><span class="num">9000002-32.2025.8.19.0001</span><h3>Intimação, vista</h3><p>A parte pode impugnar os embargos de declaração.</p><div class="acoes"><b>Ler texto integral</b><span>Marcar como tratada</span></div></div>
+        <div class="cartao item" id="i2"><span class="selo">TJRJ</span><span class="num">9000004-02.2025.8.19.0001</span><h3>Intimação, sentença</h3><p>O pedido foi julgado procedente em parte.</p><div class="acoes"><b>Ler texto integral</b><span>Marcar como tratada</span></div></div>
+        <div class="cartao item" id="i1"><span class="selo">TJRJ</span><span class="num">9000001-47.2025.8.19.0001</span><h3>Intimação, despacho</h3><p>Manifestação sobre o laudo pericial, em 15 dias.</p><div class="acoes"><b>Ler texto integral</b><span>Marcar como tratada</span></div></div>
+        <div class="cartao item" id="i1b"><span class="selo">TJRJ</span><span class="num">9000001-47.2025.8.19.0001</span> <span class="selo mudou">Alterada no DJEN</span><h3>Intimação, despacho</h3><p>Manifestação sobre o laudo pericial, em 10 dias.</p><div class="acoes"><b>Ler texto integral</b><span>Marcar como tratada</span></div></div>
+      </div>
+      <div class="tela" id="cadastro">
+        <div class="campo" style="top:14px"><label>OAB</label><div><span>900001 / RJ</span></div></div>
+        <div class="campo" style="top:116px"><label>Processo do TJRJ</label><div><span>9000001-47.2025.8.19.0001</span></div></div>
+        <div class="campo" style="top:218px"><label>Comunicação 1</label><div><span>e-mail da advogada</span></div></div>
+        <div class="campo" style="top:320px"><label>Comunicação 2</label><div><span>e-mail do escritório</span></div></div>
+      </div>
+      <div id="integral"><h3>Texto integral</h3><p>Intimem-se as partes para que se manifestem sobre o laudo pericial, no prazo de <mark id="prazo2">15 dias</mark>. Após, certifique-se e voltem conclusos.</p></div>
+    </div>
+    <div id="limite"><p>Módulo 2, ainda vai ser desenvolvido</p><ol><li>Calcular o prazo</li><li>Tela com os prazos críticos</li><li>Avisos por WhatsApp</li><li>Período em ambiente de teste</li></ol></div>
+    <div id="seta"><div id="toque" style="position:absolute"></div><svg viewBox="0 0 30 36" width="30" height="36" style="position:absolute;left:0;top:0"><path d="M3 2v26l7-6 5 11 5-2-5-11h9z" fill="#18211D" stroke="#fff" stroke-width="2"/></svg></div>
+  </div>
+  <div id="fim"><h1 class="serifa">Prisma</h1><p>As publicações do DJEN que importam para você, num só lugar</p>
+    <a href="https://prisma-monitoramento.streamlit.app">prisma-monitoramento.streamlit.app</a><small>Versão de teste. Todos os processos mostrados aqui são inventados.</small></div>
+</div><button id="comecar" type="button"><span>Assistir</span><small id="aviso"></small></button></div>
+<div id="controles"><button id="tocar" type="button">Pausar</button><input id="barra" type="range" min="0" max="60" step="0.05" value="0" aria-label="Posição da apresentação"><output id="tempo"></output><button id="som" type="button" aria-pressed="true" hidden>Voz ligada</button></div>
+
+<script>
+// Duração de cada cena, em segundos. Mudar uma empurra todas as seguintes.
+const DURACAO = [4.7, 4, 4.8, 5.4, 5.6, 6, 4.8, 4.7, 5.7, 5.8, 5.9, 4.8];
+const cenas = DURACAO.map((_, i) => DURACAO.slice(0, i).reduce((a, b) => a + b, 0));
+const FIM = cenas.at(-1) + DURACAO.at(-1), $ = s => document.querySelector(s);
+$("#barra").max = FIM;
+const anims = [];
+// As animações são criadas em ordem de tempo e ficam pausadas; o relógio abaixo posiciona todas de uma vez.
+function an(alvo, quadros, ini, dur = .7, easing = "cubic-bezier(.2,.7,.2,1)") {
+  const els = typeof alvo === "string" ? document.querySelectorAll(alvo) : [alvo];
+  for (const e of els) { const a = e.animate(quadros, { delay: ini * 1000, duration: dur * 1000, fill: "forwards", easing }); a.pause(); anims.push(a); }
+}
+const mostra = (s, t, d) => an(s, { opacity: [0, 1] }, t, d);
+const some = (s, t, d = .4) => an(s, { opacity: [1, 0] }, t, d);
+const sobe = (s, t, d = .8) => an(s, { opacity: [0, 1], transform: ["translateY(34px)", "none"] }, t, d);
+const vai = (s, de, para, t, d = .9) => an(s, { transform: [de, para] }, t, d, "cubic-bezier(.6,0,.2,1)");
+const marca = (s, t) => an(s, { backgroundSize: ["0 100%", "100% 100%"] }, t, .7);
+const toque = t => an("#toque", [{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, offset: .3 }, { opacity: 0, transform: "scale(1.5)" }], t, .5);
+
+// muro de publicações; a casa vazia é a da folha que vamos acompanhar
+for (let l = 0; l < 4; l++) for (let c = 0; c < 4; c++) if (!(l === 1 && c === 2)) {
+  const f = document.createElement("i"); f.style.left = 8 + c * 157 + "px"; f.style.top = l * 135 + "px";
+  for (let k = 0; k < 7; k++) { const b = document.createElement("b"); b.style.width = [100, 92, 97, 60, 100, 88, 45][(k + l + c * 2) % 7] + "%"; f.append(b); }
+  $("#muro").append(f);
+}
+
+document.querySelectorAll(".fala").forEach((f, i) => { sobe(f, cenas[i] + (i ? .25 : 0), .6); some(f, cenas[i + 1] - .1, .3); });
+const [, PROCURA, ENCONTRA, RESUME, EMAIL, TELA, LER, TRATAR, VOLTA, CADASTRO, MODULO2, ENCERRA] = cenas;
+
+// procura: o dia passa, e a cada horário o Prisma varre as publicações
+const dia = DURACAO[1] - 1.1;
+mostra("#trilho", PROCURA + .1, .4);
+an("#passa", { transform: ["scaleX(0)", "scaleX(.75)"] }, PROCURA + .3, dia, "linear");
+[.333, .521, .75].forEach((x, i) => {
+  const quando = PROCURA + .3 + dia * x / .75;
+  an(document.querySelectorAll("#trilho em")[i], { background: ["#F4F6F4", "#1E4538"] }, quando, .2);
+  an("#faixa", [{ opacity: 1, transform: "translateY(0)" }, { opacity: 1, transform: "translateY(600px)", offset: .95 }, { opacity: 0, transform: "translateY(600px)" }], quando, .75, "linear");
+});
+mostra("#contorno", ENCONTRA - .35, .3);
+// encontra
+some("#muro", ENCONTRA, .5); some("#trilho", ENCONTRA, .5);
+const casa = "translate(322px,135px) scale(.279)", centro = "translate(60px,80px) scale(1)", canto = "translate(0px,0px) scale(.6)";
+vai("#folha", casa, centro, ENCONTRA, 1); some("#contorno", ENCONTRA + .8, .4); marca("#oab", ENCONTRA + 1.2); marca("#numero", ENCONTRA + 2.4);
+// resume e confere
+vai("#folha", centro, canto, RESUME, .8);
+sobe("#resumo", RESUME + .6, .6);
+document.querySelectorAll("#resumo .l").forEach((l, i) => mostra(l, RESUME + 1.1 + i * .5, .4));
+marca(".prazo", RESUME + 2.8); mostra("#conferido", RESUME + 3.3, .5);
+// a jornada começa no e-mail
+some("#folha", EMAIL - .1); some("#conferido", EMAIL - .1); some("#resumo", EMAIL - .1);
+sobe("#email", EMAIL + .4, .6); some("#email", TELA - .2);
+// primeira tela: o que falta tratar
+sobe("#app", TELA + .2, .6); mostra("#aro", TELA + 1.8, .4); some("#aro", LER - .2, .3);
+// ler o texto integral
+const p0 = "translate(560px,560px)", pLer = "translate(120px,306px)", pLivre = "translate(470px,470px)", pMarca = "translate(290px,306px)", pCad = "translate(170px,112px)";
+mostra("#seta", LER - .7, .3); vai("#seta", p0, pLer, LER - .6, .9); toque(LER + .4);
+an("#integral", { transform: ["translateY(410px)", "none"] }, LER + .6, .5); vai("#seta", pLer, pLivre, LER + 1, .7);
+marca("#prazo2", LER + 2.2);
+an("#integral", { transform: ["none", "translateY(410px)"] }, TRATAR - .3, .4);
+// marcar como tratada
+vai("#seta", pLivre, pMarca, TRATAR + .2, .8); toque(TRATAR + 1.1);
+an("#i1", { opacity: [1, 0], transform: ["none", "translateX(90px)"] }, TRATAR + 1.4, .5);
+some("#conta .a", TRATAR + 1.5, .2); mostra("#conta .b", TRATAR + 1.5, .2);
+vai("#i2", "none", "translateY(-154px)", TRATAR + 1.8, .6); vai("#i3", "none", "translateY(-154px)", TRATAR + 1.9, .6);
+some("#seta", TRATAR + 2.4, .3);
+// dois dias depois, o DJEN altera e ela volta
+some("#q1", VOLTA + .2, .2); mostra("#q2", VOLTA + .3, .3);
+vai("#i3", "translateY(-154px)", "none", VOLTA + 1.2, .6); vai("#i2", "translateY(-154px)", "none", VOLTA + 1.3, .6);
+an("#i1b", { opacity: [0, 1], transform: ["translateX(90px)", "none"] }, VOLTA + 1.7, .6);
+some("#conta .b", VOLTA + 1.8, .2); mostra("#conta .a", VOLTA + 1.8, .2);
+// cadastro
+vai("#seta", pMarca, pCad, CADASTRO - .2, .1); mostra("#seta", CADASTRO, .2); toque(CADASTRO + .3);
+an("#risco", { left: ["0px", "112px"], width: ["88px", "68px"] }, CADASTRO + .5, .4); some("#lista", CADASTRO + .5, .3); mostra("#cadastro", CADASTRO + .7, .3); some("#seta", CADASTRO + 1, .3);
+document.querySelectorAll("#cadastro .campo span").forEach((s, i) => an(s, { clipPath: ["inset(0 100% 0 0)", "inset(0 0% 0 0)"] }, CADASTRO + 1.2 + i * .75, .6, "steps(18)"));
+// próximo módulo e fim
+some("#app", MODULO2 - .1, .3); sobe("#limite", MODULO2 + .3, .6);
+document.querySelectorAll("#limite li").forEach((l, i) => an(l, { opacity: [0, 1] }, MODULO2 + .8 + i * .5, .4));
+some("#limite", ENCERRA - .1, .3); mostra("#fim", ENCERRA + .3, .8);
+
+// escala do palco
+function ajusta() {
+  const a = $("#area").getBoundingClientRect(), emPe = a.height > a.width, w = emPe ? 720 : 1280, h = emPe ? 1180 : 720, p = $("#palco");
+  p.classList.toggle("em-pe", emPe); p.style.width = w + "px"; p.style.height = h + "px";
+  p.style.transform = `scale(${Math.min(a.width / w, a.height / h)}) translate(-50%,-50%)`;
+}
+addEventListener("resize", ajusta);
+
+// narração: uma frase no começo de cada cena, com a voz natural do Edge (precisa de internet; outros navegadores ficam sem voz)
+const FALAS = [
+  "Todo dia, o Diário de Justiça publica milhares de textos.",
+  "O Prisma procura para você, três vezes por dia.",
+  "E encontra pela sua OAB, ou pelo número do processo.",
+  "A inteligência artificial resume, e o Prisma confere o prazo com o original.",
+  "Agora, na prática. Seis e cinco da tarde: chega um e-mail do Prisma.",
+  "Você abre o site. A primeira tela mostra as publicações que ainda faltam tratar.",
+  "Você lê o texto integral, e confirma o prazo no original.",
+  "Resolveu? Marca como tratada, e ela sai da lista.",
+  "Dois dias depois, o Diário muda o texto. Ela volta, com um aviso.",
+  "Chegou um caso novo? Você cadastra o processo, e quem recebe os avisos.",
+  "O próximo módulo vai cuidar dos prazos. Até lá, essa conferência é sua.",
+  "Prisma. As publicações que importam, num só lugar."
+];
+let voz = null, comVoz = true, falada = -1;
+const cenaDe = s => cenas.findLastIndex(c => c <= s);
+function achaVoz() {
+  voz = window.speechSynthesis?.getVoices().find(v => /Ant[oô]nio.*Natural/.test(v.name)) || null;
+  $("#som").hidden = !voz;
+  $("#comecar span").textContent = voz ? "Assistir com narração" : "Assistir";
+  $("#aviso").textContent = voz ? "" : "Para ouvir a narração, abra esta página no Microsoft Edge, no computador.";
+}
+function narra() {
+  const c = cenaDe(t);
+  if (c === falada) return;
+  falada = c;
+  if (voz && comVoz) { const u = new SpeechSynthesisUtterance(FALAS[c]); u.voice = voz; u.lang = voz.lang; u.rate = 1.2; speechSynthesis.speak(u); }
+}
+const cala = () => window.speechSynthesis?.cancel();
+addEventListener("pagehide", cala);
+achaVoz(); window.speechSynthesis?.addEventListener("voiceschanged", achaVoz);
+
+// relógio
+let t = 0, tocando = false, antes = 0;
+const mmss = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+function desenha() {
+  for (const a of anims) a.currentTime = t * 1000;
+  $("#fim").style.pointerEvents = t > ENCERRA ? "auto" : "none";
+  $("#barra").value = t; $("#barra").setAttribute("aria-valuetext", mmss(t)); $("#tempo").value = mmss(t) + " / " + mmss(FIM);
+  $("#tocar").textContent = tocando ? "Pausar" : t >= FIM ? "Rever" : "Tocar";
+}
+function quadro(agora) {
+  if (!tocando) return;
+  t = Math.min(FIM, t + Math.min(.1, (agora - antes) / 1000)); antes = agora;
+  narra();
+  if (t >= FIM) tocando = false;
+  desenha(); requestAnimationFrame(quadro);
+}
+function tocar() {
+  if (t >= FIM) t = 0;
+  $("#comecar").hidden = true; cala(); falada = -1;
+  if (voz && comVoz) t = cenas[cenaDe(t)]; // recomeça a cena, para a frase não ficar pela metade
+  tocando = true; antes = performance.now(); desenha(); requestAnimationFrame(quadro);
+}
+function pausar() { tocando = false; cala(); $("#comecar").hidden = true; desenha(); }
+$("#comecar").onclick = tocar;
+$("#som").onclick = e => { comVoz = !comVoz; if (!comVoz) cala(); e.target.textContent = comVoz ? "Voz ligada" : "Voz desligada"; e.target.setAttribute("aria-pressed", comVoz); };
+$("#tocar").onclick = () => tocando ? pausar() : tocar();
+$("#barra").oninput = e => { t = +e.target.value; pausar(); };
+addEventListener("keydown", e => { if (e.code === "Space" && e.target.tagName !== "BUTTON") { e.preventDefault(); tocando ? pausar() : tocar(); } });
+
+function daUrl() { const m = /t=([\d.]+)/.exec(location.hash); if (m) { t = Math.min(FIM, +m[1]); pausar(); } return !!m; }
+addEventListener("hashchange", daUrl);
+ajusta(); desenha();
+// o navegador só libera som depois de um clique; por isso a apresentação espera o botão
+document.fonts.ready.then(() => { ajusta(); daUrl(); });
+</script>
+</body>
+</html>

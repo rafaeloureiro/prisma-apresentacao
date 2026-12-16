@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prisma, decisões de arquitetura</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Newsreader:opsz,wght@6..72,500&display=swap">
+<style>
+:root { --verde:#1E4538; --fundo:#F4F6F4; --papel:#FFFFFF; --tinta:#18211D; --apagado:#54615C; --linha:#D6DDD9;
+        --claro:#E6ECE8; --ocre:#66500F; --ocre-claro:#F4EDD6; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--fundo); color: var(--tinta); font: 1.0625rem/1.65 Figtree, system-ui, sans-serif; }
+.pagina { max-width: 1000px; margin: 0 auto; padding: 2rem 1.5rem 5rem; }
+h1, h2, h3, .marca { font-family: Newsreader, Georgia, serif; font-weight: 500; text-wrap: balance; }
+h1 { font-size: clamp(2.2rem, 5.4vw, 3.5rem); line-height: 1.1; letter-spacing: -.025em; color: var(--verde);
+     max-width: 19em; margin: 0 0 1.25rem; }
+h2 { font-size: 1.95rem; line-height: 1.2; letter-spacing: -.015em; margin: 0 0 .6rem; }
+h3 { font-size: 1.35rem; line-height: 1.3; margin: 0; }
+p { margin: 0 0 1rem; max-width: 68ch; }
+a { color: var(--verde); text-underline-offset: .2em; }
+a:focus-visible, pre:focus-visible, .rolagem:focus-visible { outline: 3px solid var(--verde); outline-offset: 3px; border-radius: 3px; }
+.topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .5rem 1.5rem; margin-bottom: 4rem; }
+.marca { font-size: 1.6rem; color: var(--verde); }
+.topo nav { display: flex; flex-wrap: wrap; gap: .25rem 1.4rem; }
+.topo [aria-current] { color: var(--tinta); text-decoration: none; font-weight: 600; }
+.intro { font-size: 1.2rem; line-height: 1.55; color: var(--apagado); max-width: 60ch; }
+section { margin-top: 5rem; }
+.apagado { color: var(--apagado); }
+.selo { display: inline-block; font-size: .85rem; font-weight: 600; padding: .12rem .55rem; border-radius: .35rem;
+        background: var(--claro); color: var(--verde); }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; vertical-align: top; padding: .8rem 1.25rem .8rem 0; border-top: 1px solid var(--linha); }
+thead th { border-top: 0; font-weight: 600; color: var(--apagado); }
+code { font-size: .92em; overflow-wrap: anywhere; }
+.rolagem { overflow-x: auto; }
+@media (max-width: 680px) { .topo { margin-bottom: 2.5rem; } section { margin-top: 3.5rem; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media print { body { background: #fff; } section { margin-top: 2rem; } }
+
+.mapa { margin: 3rem 0 0; }
+.mapa svg { display: block; width: 100%; min-width: 760px; height: auto; font-family: Figtree, system-ui, sans-serif; }
+.mapa figcaption { color: var(--apagado); margin-top: 1rem; max-width: 68ch; }
+.decisao { display: grid; grid-template-columns: 4fr 8fr; gap: .5rem 2.5rem; padding: 1.75rem 0; border-top: 1px solid var(--linha); }
+.sub { margin: 2.25rem 0 .6rem; }
+.num td, .num th { min-width: 8.5rem; font-variant-numeric: tabular-nums; }
+.decisao dl { margin: 0; }
+.decisao dl div { display: grid; grid-template-columns: 7rem 1fr; gap: 0 1rem; padding: .45rem .9rem; }
+.decisao dt { font-weight: 600; } .decisao dd { margin: 0; }
+.decisao .ref { display: block; color: var(--apagado); font-size: .92rem; margin-top: .4rem; }
+.decisao .custo { background: var(--ocre-claro); color: var(--ocre); border-radius: .35rem; margin-top: .35rem; }
+@media (max-width: 480px) { .decisao dl div { grid-template-columns: 1fr; } }
+section > h2:has(+ .decisao) { margin-bottom: 1.5rem; }
+.rota { list-style: none; margin: 1.75rem 0 2.5rem; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem 1.5rem; }
+.rota li { border-top: 3px solid var(--linha); padding-top: .9rem; }
+.rota li.ok { border-color: var(--verde); }
+.rota b { display: block; font: 500 1.35rem/1.3 Newsreader, Georgia, serif; margin-bottom: .3rem; }
+.rota li.ok b { color: var(--verde); }
+@media (max-width: 760px) { .decisao { grid-template-columns: 1fr; } .rota { grid-template-columns: 1fr; gap: 1.25rem; } }
+</style>
+</head>
+<body>
+<div class="pagina">
+<header class="topo">
+  <span class="marca">Prisma</span>
+  <nav aria-label="Páginas"><a href="index.html">Visão geral</a><a href="animacao.html">Animação</a><a href="arquitetura.html" aria-current=page>Decisões de arquitetura</a><a href="https://prisma-monitoramento.streamlit.app">Abrir o Prisma</a></nav>
+</header>
+<main>
+<h1>Por que o Prisma foi construído assim</h1>
+<p class="intro">Uma publicação perdida pode custar um prazo. Por isso, as escolhas abaixo dão prioridade a não perder
+nada em silêncio. Cada uma mostra a outra opção, o que se ganhou e o que custou.</p>
+
+<figure class="mapa">
+  <div class="rolagem" tabindex="0" role="region" aria-label="Mapa da arquitetura"><svg viewBox="0 0 1000 384" role="img" aria-labelledby="mt"><title id="mt">O servidor consulta o DJEN, pede resumos à IA, grava no banco e envia e-mails. A interface só conversa com o banco.</title><defs><marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#54615C"/></marker></defs><rect x="1" y="150" width="170" height="84" rx="8" fill="#FFFFFF" stroke="#D6DDD9"/><text x="86.0" y="188.0" text-anchor="middle" font-size="17" font-weight="600" fill="#18211D">DJEN</text><text x="86.0" y="210.0" text-anchor="middle" font-size="14" fill="#54615C">API pública do CNJ</text><rect x="270" y="150" width="200" height="84" rx="8" fill="#1E4538" stroke="#1E4538"/><text x="370.0" y="188.0" text-anchor="middle" font-size="17" font-weight="600" fill="#FFFFFF">Servidor de coleta</text><text x="370.0" y="210.0" text-anchor="middle" font-size="14" fill="#DCE6E1">AWS São Paulo</text><rect x="570" y="150" width="170" height="84" rx="8" fill="#1E4538" stroke="#1E4538"/><text x="655.0" y="188.0" text-anchor="middle" font-size="17" font-weight="600" fill="#FFFFFF">Banco</text><text x="655.0" y="210.0" text-anchor="middle" font-size="14" fill="#DCE6E1">Supabase São Paulo</text><rect x="840" y="150" width="159" height="84" rx="8" fill="#1E4538" stroke="#1E4538"/><text x="919.5" y="188.0" text-anchor="middle" font-size="17" font-weight="600" fill="#FFFFFF">Interface</text><text x="919.5" y="210.0" text-anchor="middle" font-size="14" fill="#DCE6E1">Streamlit</text><rect x="270" y="1" width="200" height="76" rx="8" fill="#FFFFFF" stroke="#D6DDD9"/><text x="370.0" y="35.0" text-anchor="middle" font-size="17" font-weight="600" fill="#18211D">IA</text><text x="370.0" y="57.0" text-anchor="middle" font-size="14" fill="#54615C">Groq</text><rect x="270" y="307" width="200" height="76" rx="8" fill="#FFFFFF" stroke="#D6DDD9"/><text x="370.0" y="341.0" text-anchor="middle" font-size="17" font-weight="600" fill="#18211D">E-mail</text><text x="370.0" y="363.0" text-anchor="middle" font-size="14" fill="#54615C">Gmail do projeto</text><rect x="840" y="307" width="159" height="76" rx="8" fill="#FFFFFF" stroke="#D6DDD9"/><text x="919.5" y="341.0" text-anchor="middle" font-size="17" font-weight="600" fill="#18211D">Quem usa</text><text x="919.5" y="363.0" text-anchor="middle" font-size="14" fill="#54615C">conta autorizada</text><line x1="270" y1="192" x2="173" y2="192" stroke="#54615C" stroke-width="1.5" marker-end="url(#p)"/><text x="221" y="182" text-anchor="middle" font-size="14" fill="#54615C">consulta</text><line x1="370" y1="150" x2="370" y2="79" stroke="#54615C" stroke-width="1.5" marker-end="url(#p)"/><text x="382" y="119" text-anchor="start" font-size="14" fill="#54615C">pede resumo</text><line x1="470" y1="192" x2="568" y2="192" stroke="#54615C" stroke-width="1.5" marker-end="url(#p)"/><text x="519" y="182" text-anchor="middle" font-size="14" fill="#54615C">grava</text><line x1="370" y1="234" x2="370" y2="305" stroke="#54615C" stroke-width="1.5" marker-end="url(#p)"/><text x="382" y="275" text-anchor="start" font-size="14" fill="#54615C">envia avisos</text><line x1="840" y1="192" x2="742" y2="192" stroke="#54615C" stroke-width="1.5" marker-end="url(#p)"/><text x="791" y="182" text-anchor="middle" font-size="14" fill="#54615C">lê e pede</text><line x1="470" y1="345" x2="838" y2="345" stroke="#54615C" stroke-width="1.5" marker-end="url(#p)"/><text x="654" y="335" text-anchor="middle" font-size="14" fill="#54615C">recebe o aviso</text><line x1="919" y1="307" x2="919" y2="236" stroke="#54615C" stroke-width="1.5" marker-end="url(#p)"/><text x="907" y="275" text-anchor="end" font-size="14" fill="#54615C">entra com Google</text></svg></div>
+  <figcaption>Em verde, as três partes do Prisma. A interface nunca fala com o servidor de coleta: os dois só se
+  encontram no banco, cada um com a sua permissão. Se um parar, o outro continua.</figcaption>
+</figure>
+
+<section>
+  <h2>Onde a coleta roda</h2>
+  <p>A ideia era não ter servidor próprio. Quatro opções ficaram pelo caminho antes da escolha final.</p>
+  <ol class="rota">
+    <li><b>Streamlit Cloud</b>Ótimo para o site, mas não para a coleta: o app dorme sem uso e não tem agendador para os três horários.</li>
+    <li><b>GitHub Actions</b>Gratuito e com agendador. O DJEN recusou o acesso (erro 403).</li>
+    <li><b>Oracle Cloud</b>Plano gratuito em São Paulo. Não havia máquina disponível, então o acesso ao DJEN nem chegou a ser testado.</li>
+    <li><b>AWS em Ohio</b>O DJEN também recusou. A restrição parece ser por país.</li>
+    <li class="ok"><b>AWS em São Paulo</b>O DJEN respondeu normalmente.</li>
+    <li class="ok"><b>Servidor adotado</b>O teste completo com a API real passou em 15/12/2026.</li>
+  </ol>
+  <article class="decisao"><div><h3>Um servidor só para a coleta</h3></div><dl><div><dt>Outra opção</dt><dd>Streamlit Cloud, GitHub Actions ou Oracle Cloud, todos sem custo. Nenhum atendeu, pelos motivos acima.</dd></div><div><dt>Ganho</dt><dd>É o único lugar testado de onde o DJEN responde e que pode ficar ligado o dia todo. O banco e a interface não chamam o DJEN, então seguem em serviços gerenciados.</dd></div><div class="custo"><dt>Custo</dt><dd>Há uma máquina para manter e pagar.</dd></div></dl></article>
+  <article class="decisao"><div><h3>Trava de gastos de US$ 100</h3></div><dl><div><dt>Outra opção</dt><dd>Só receber avisos por e-mail e deixar a máquina ligada.</dd></div><div><dt>Ganho</dt><dd>Avisos por e-mail em US$ 50 e US$ 80. Em US$ 100, o servidor desliga sozinho. Evita surpresa na conta.</dd></div><div class="custo"><dt>Custo</dt><dd>Se a trava disparar, a coleta para até alguém religar a máquina. A interface avisa que a consulta parou.</dd></div></dl></article>
+  <article class="decisao"><div><h3>Três horários e um botão que só faz um pedido</h3></div><dl><div><dt>Outra opção</dt><dd>A própria interface fazer a consulta na hora, com as credenciais da coleta.</dd></div><div><dt>Ganho</dt><dd>A consulta roda às 8h, 12h30 e 18h. O botão Atualizar agora registra um pedido no banco, e o servidor atende em até 2 minutos. Assim, a interface não precisa das credenciais da coleta.</dd></div><div class="custo"><dt>Custo</dt><dd>A atualização não é instantânea.</dd></div></dl></article>
+</section>
+
+<section>
+  <h2>Não perder publicação</h2>
+  <article class="decisao"><div><h3>API oficial em vez de web scraping</h3></div><dl><div><dt>Outra opção</dt><dd>Web scraping: um robô que abre o site do DJEN e copia o texto da página. Era o pedido original.</dd></div><div><dt>Ganho</dt><dd>A API é o canal público do CNJ para consultar as publicações. Os dados já vêm separados em campos, como processo, data, tribunal e texto, e uma mudança no visual do site não quebra a consulta.</dd></div><div class="custo"><dt>Custo</dt><dd>O formato, os limites e a disponibilidade são definidos pelo CNJ, e a API recusou acessos de fora do Brasil. Se ela parar, não há outra fonte ligada: a tela avisa que a consulta falhou.</dd></div></dl></article>
+  <article class="decisao"><div><h3>O histórico só cresce</h3></div><dl><div><dt>Outra opção</dt><dd>Guardar só o conteúdo mais recente de cada publicação.</dd></div><div><dt>Ganho</dt><dd>Alteração e cancelamento entram como versão nova. O banco não permite que a coleta nem a interface apaguem ou reescrevam o histórico, então sempre dá para ver o que o DJEN dizia antes.</dd></div><div class="custo"><dt>Custo</dt><dd>O banco só aumenta, e falta definir por quanto tempo guardar os dados.</dd></div></dl></article>
+  <article class="decisao"><div><h3>Buscar por OAB e também por processo</h3></div><dl><div><dt>Outra opção</dt><dd>Buscar só pela OAB ou só pelos processos cadastrados.</dd></div><div><dt>Ganho</dt><dd>A OAB encontra qualquer publicação que cite o advogado. O processo traz tudo daquele número, mesmo sem citar a OAB. Os dois se completam.</dd></div><div class="custo"><dt>Custo</dt><dd>Quando o recurso tem número diferente da origem, é preciso cadastrar os dois.</dd></div></dl></article>
+  <article class="decisao"><div><h3>Reler sempre os últimos 30 dias</h3></div><dl><div><dt>Outra opção</dt><dd>Voltar só 1 dia a cada consulta, como era antes.</dd></div><div><dt>Ganho</dt><dd>O DJEN pode alterar, cancelar ou incluir publicações com data passada. Reler o período percebe essas mudanças sem duplicar nada.</dd></div><div class="custo"><dt>Custo</dt><dd>Em processo não cadastrado, o Prisma não percebe mudança feita depois de 30 dias nem publicação que some sem ser cancelada.</dd></div></dl></article>
+  <article class="decisao"><div><h3>Só a API do DJEN nesta versão</h3></div><dl><div><dt>Outra opção</dt><dd>Baixar também os cadernos D e E e comparar com a API todos os dias.</dd></div><div><dt>Ganho</dt><dd>A conferência com os cadernos diários, uma segunda fonte, está pronta e testada, mas desligada para simplificar a primeira versão.</dd></div><div class="custo"><dt>Custo</dt><dd>Se a API deixar de devolver uma publicação sem dar erro, nenhuma outra fonte aponta a falta.</dd></div></dl></article>
+  <article class="decisao"><div><h3>Dizer quando não deu certo</h3></div><dl><div><dt>Outra opção</dt><dd>Tratar uma consulta incompleta como concluída e seguir em frente.</dd></div><div><dt>Ganho</dt><dd>Cada execução tem limite de 20 minutos. O que não couber fica como não verificado, nunca como concluído. A interface mostra a última consulta e avisa quando um horário falha.</dd></div><div class="custo"><dt>Custo</dt><dd>Aparecem mais avisos na tela, inclusive por falhas passageiras.</dd></div></dl></article>
+</section>
+
+<section>
+  <h2>Resumo e aviso</h2>
+  <article class="decisao"><div><h3>IA com conferência automática</h3></div><dl><div><dt>Outra opção</dt><dd>Mostrar só o texto integral, ou exibir o resumo da IA sem conferir.</dd></div><div><dt>Ganho</dt><dd>O resumo que cita data, prazo, valor ou número ausente do texto é descartado. O texto integral está sempre disponível. O fornecedor de IA pode ser trocado sem refazer o sistema.</dd></div><div class="custo"><dt>Custo</dt><dd>O texto das publicações é enviado à Groq.</dd></div></dl></article>
+  <article class="decisao"><div><h3>Um e-mail por destinatário e por consulta</h3></div><dl><div><dt>Outra opção</dt><dd>Um e-mail para cada publicação.</dd></div><div><dt>Ganho</dt><dd>Sai do Gmail do projeto e só quando há novidade. O banco impede que a mesma versão seja registrada duas vezes para o mesmo endereço. Se a conexão falhar, o aviso fica na fila.</dd></div><div class="custo"><dt>Custo</dt><dd>Uma queda exatamente entre enviar e registrar pode repetir um e-mail.</dd></div></dl></article>
+  <article class="decisao"><div><h3>Avisos de todos os tribunais</h3></div><dl><div><dt>Outra opção</dt><dd>Avisar só sobre o TJRJ, como no começo do projeto.</dd></div><div><dt>Ganho</dt><dd>Uma publicação do STJ ou do TRF2 que cite a OAB importa tanto quanto uma do TJRJ, mesmo sem processo cadastrado.</dd></div><div class="custo"><dt>Custo</dt><dd>O cadastro por número de processo continua só para o TJRJ.</dd></div></dl></article>
+</section>
+
+<section>
+  <h2>A escolha da IA</h2>
+  <p>O Prisma usa o modelo <strong>gpt-oss-120b</strong> no plano gratuito da Groq. Serve bem para o teste. Para produção,
+  o plano pago custa pouco e folga os limites.</p>
+
+  <h3 class="sub">Limites do plano gratuito</h3>
+  <div class="rolagem" tabindex="0" role="region" aria-label="Limites do plano gratuito"><table>
+    <thead><tr><th>Limite</th><th>Na prática</th></tr></thead>
+    <tbody>
+    <tr><td>100 pedidos por dia</td><td>Até 100 resumos por dia, contando as novas tentativas.</td></tr>
+    <tr><td>10 pedidos por minuto</td><td>Muitas publicações novas de uma vez podem passar do limite.</td></tr>
+    <tr><td>8 mil tokens por minuto</td><td>Cerca de 11 resumos de tamanho médio, ou um texto muito longo. Token é um pedaço de palavra.</td></tr>
+    <tr><td>200 mil tokens por dia</td><td>Com textos médios, o limite de 100 pedidos chega antes.</td></tr>
+    </tbody>
+  </table></div>
+  <p style="margin-top:1.25rem"><strong>Se o limite estourar, nenhuma publicação se perde.</strong> Ela aparece no site, e o
+  e-mail sai com o texto integral, sem o resumo. O Prisma tenta resumir de novo nas consultas seguintes, até 3 vezes.</p>
+
+  <h3 class="sub">Limitações do modelo</h3>
+  <p>O resumo pode omitir algo importante ou interpretar mal. A conferência automática só pega datas, prazos, valores e
+  números de processo que não estão no texto; ela não percebe uma omissão. Textos com mais de 20 mil caracteres não são
+  resumidos.</p>
+  <p>O texto da publicação vai para servidores nos Estados Unidos. A Groq diz que, por padrão, não guarda os dados, mas pode
+  registrá-los por até 30 dias para investigar falhas e abusos. Dá para desligar isso na conta, na opção Zero Data Retention.</p>
+
+  <h3 class="sub">Quando cada opção faz sentido</h3>
+  <div class="rolagem" tabindex="0" role="region" aria-label="Quando usar cada opção"><table>
+    <thead><tr><th>Opção</th><th>Faz sentido quando</th></tr></thead>
+    <tbody>
+    <tr><td>Groq gratuita</td><td>Há poucas publicações por dia, o uso é de teste e tudo bem um aviso sair sem resumo.</td></tr>
+    <tr><td>Groq paga, mesmo modelo</td><td>O uso é de produção, os limites começam a atrapalhar ou há mais advogados. É a troca mais simples.</td></tr>
+    <tr><td>Outro fornecedor pago</td><td>A advogada achar os resumos fracos, ou a avaliação de LGPD exigir outro contrato.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="sub">Quanto custa uma IA paga</h3>
+  <div class="rolagem" tabindex="0" role="region" aria-label="Custo de IA paga"><table class="num">
+    <thead><tr><th>Modelo</th><th>Entrada, por milhão de tokens</th><th>Saída, por milhão de tokens</th><th>Mil resumos</th></tr></thead>
+    <tbody>
+    <tr><td>Groq, gpt-oss-120b (o atual)</td><td>US$ 0,33</td><td>US$ 0,71</td><td><strong>US$ 0,37</strong></td></tr>
+    <tr><td>OpenAI, gpt-6-luna</td><td>US$ 0,10</td><td>US$ 0,50</td><td>US$ 0,21</td></tr>
+    <tr><td>Google, gemini-3.5-flash-lite</td><td>US$ 0,30</td><td>US$ 2,50</td><td>US$ 1,00</td></tr>
+    <tr><td>Google, gemini-3.8-flash</td><td>US$ 0,75</td><td>US$ 3,75</td><td>US$ 1,61</td></tr>
+    </tbody>
+  </table></div>
+  <p style="margin-top:1.25rem">Com 100 resumos por mês, a Groq paga custaria cerca de <strong>4 centavos de dólar</strong>. A conta usa
+  a média dos 5 resumos reais feitos até agora: 363 tokens de entrada e 357 de saída. É uma amostra pequena, e outro modelo pode gastar
+  mais tokens para o mesmo resumo. Impostos e câmbio não estão incluídos.</p>
+  <p class="apagado">Preços e limites consultados em 16/12/2026 nas páginas da
+  <a href="https://console.groq.com/docs/model/openai/gpt-oss-120b">Groq</a>, da
+  <a href="https://developers.openai.com/api/docs/pricing">OpenAI</a> e do
+  <a href="https://aistudio.google.com/docs/pricing">Google</a>. O Google anuncia que o gemini-3.8-flash dobra de preço em
+  1º de janeiro de 2027.</p>
+
+  <h3 class="sub">Como trocar</h3>
+  <p><strong>Para a Groq paga:</strong> cadastre um cartão na conta da Groq e mude para o plano Developer. Nada muda no Prisma.
+  Defina também um limite de gasto na conta.</p>
+  <p><strong>Para outro fornecedor:</strong> troque a chave, o endereço e o nome do modelo na configuração do servidor, e teste
+  antes de confiar. O fornecedor precisa aceitar o formato da OpenAI, e alguns modelos podem exigir um pequeno ajuste no código. Os resumos antigos continuam guardados, com o
+  modelo que fez cada um.</p>
+</section>
+
+<section>
+  <h2>Acesso e uso</h2>
+  <article class="decisao"><div><h3>Login do Google com lista de autorizados</h3></div><dl><div><dt>Outra opção</dt><dd>Criar usuário e senha próprios do Prisma.</dd></div><div><dt>Ganho</dt><dd>O Prisma não guarda senhas de usuários. Sem a configuração completa, ninguém entra.</dd></div><div class="custo"><dt>Custo</dt><dd>Todos os autorizados veem e editam tudo, e os dados exibidos passam pelos servidores do Streamlit.</dd></div></dl></article>
+  <article class="decisao"><div><h3>Só duas situações: A tratar e Tratada</h3></div><dl><div><dt>Outra opção</dt><dd>Três situações, com em andamento e um responsável por publicação.</dd></div><div><dt>Ganho</dt><dd>É o suficiente para poucas pessoas usando. A marca vale para a versão lida: se o DJEN mudar o conteúdo, a publicação volta para A tratar.</dd></div><div class="custo"><dt>Custo</dt><dd>Ainda não dá para indicar um responsável nem marcar como em andamento.</dd></div></dl></article>
+  <article class="decisao"><div><h3>Guia dentro do próprio Prisma</h3></div><dl><div><dt>Outra opção</dt><dd>Um manual separado, enviado em arquivo.</dd></div><div><dt>Ganho</dt><dd>A aba Ajuda lê o mesmo arquivo da documentação. Há um texto só para manter.</dd></div><div class="custo"><dt>Custo</dt><dd>Corrigir o guia exige publicar o site de novo.</dd></div></dl></article>
+</section>
+
+<section>
+  <h2>O que ainda falta decidir ou fazer</h2>
+  <p>O módulo 1, monitoramento, está em teste. O <strong>módulo 2, prazos, ainda vai ser desenvolvido</strong>. A ordem de
+  prioridade é esta:</p>
+  <p><strong>1. Cálculo de prazo.</strong> Falta definir com a advogada as regras de contagem, os feriados e suspensões de
+  cada tribunal e o que fazer quando o texto não traz o prazo. Um erro aqui pode custar um prazo.</p>
+  <p><strong>2. Tela com os prazos críticos.</strong> Depende do cálculo. Falta decidir o que é crítico e com quanta
+  antecedência avisar.</p>
+  <p><strong>3. Avisos por WhatsApp.</strong> Falta escolher um serviço autorizado, levantar o custo, definir quem recebe e
+  avaliar o envio de dados de processos por esse canal.</p>
+  <p><strong>4. Período em ambiente de teste.</strong> Tudo junto em uso, com a conferência manual mantida, antes da versão oficial.</p>
+</section>
+</main>
+</div>
+</body>
+</html>

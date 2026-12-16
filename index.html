@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prisma, visão geral</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Newsreader:opsz,wght@6..72,500&display=swap">
+<style>
+:root { --verde:#1E4538; --fundo:#F4F6F4; --papel:#FFFFFF; --tinta:#18211D; --apagado:#54615C; --linha:#D6DDD9;
+        --claro:#E6ECE8; --ocre:#66500F; --ocre-claro:#F4EDD6; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--fundo); color: var(--tinta); font: 1.0625rem/1.65 Figtree, system-ui, sans-serif; }
+.pagina { max-width: 1000px; margin: 0 auto; padding: 2rem 1.5rem 5rem; }
+h1, h2, h3, .marca { font-family: Newsreader, Georgia, serif; font-weight: 500; text-wrap: balance; }
+h1 { font-size: clamp(2.2rem, 5.4vw, 3.5rem); line-height: 1.1; letter-spacing: -.025em; color: var(--verde);
+     max-width: 19em; margin: 0 0 1.25rem; }
+h2 { font-size: 1.95rem; line-height: 1.2; letter-spacing: -.015em; margin: 0 0 .6rem; }
+h3 { font-size: 1.35rem; line-height: 1.3; margin: 0; }
+p { margin: 0 0 1rem; max-width: 68ch; }
+a { color: var(--verde); text-underline-offset: .2em; }
+a:focus-visible, pre:focus-visible, .rolagem:focus-visible { outline: 3px solid var(--verde); outline-offset: 3px; border-radius: 3px; }
+.topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .5rem 1.5rem; margin-bottom: 4rem; }
+.marca { font-size: 1.6rem; color: var(--verde); }
+.topo nav { display: flex; flex-wrap: wrap; gap: .25rem 1.4rem; }
+.topo [aria-current] { color: var(--tinta); text-decoration: none; font-weight: 600; }
+.intro { font-size: 1.2rem; line-height: 1.55; color: var(--apagado); max-width: 60ch; }
+section { margin-top: 5rem; }
+.apagado { color: var(--apagado); }
+.selo { display: inline-block; font-size: .85rem; font-weight: 600; padding: .12rem .55rem; border-radius: .35rem;
+        background: var(--claro); color: var(--verde); }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; vertical-align: top; padding: .8rem 1.25rem .8rem 0; border-top: 1px solid var(--linha); }
+thead th { border-top: 0; font-weight: 600; color: var(--apagado); }
+code { font-size: .92em; overflow-wrap: anywhere; }
+.rolagem { overflow-x: auto; }
+@media (max-width: 680px) { .topo { margin-bottom: 2.5rem; } section { margin-top: 3.5rem; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media print { body { background: #fff; } section { margin-top: 2rem; } }
+
+.exemplo { display: grid; grid-template-columns: 5fr 7fr; gap: 1.25rem 2.5rem; margin: 3.5rem 0 0; align-items: start; }
+.exemplo > div > p:first-child { font-weight: 600; margin-bottom: .6rem; }
+.bruto { color: var(--apagado); font-size: .95rem; line-height: 1.75; margin: 0; padding-top: 1.1rem; }
+.bruto mark { background: var(--ocre-claro); color: var(--ocre); padding: .1em .2em; }
+.cartao { background: var(--papel); border: 1px solid var(--linha); border-radius: .5rem; padding: 1.25rem 1.4rem; }
+.cartao h3 { margin: .5rem 0 .1rem; }
+.cartao dl { margin: 1rem 0 0; }
+.cartao dt { font-weight: 600; float: left; clear: left; margin-right: .35rem; }
+.cartao dd { margin: 0 0 .25rem; }
+.cartao mark { background: var(--ocre-claro); color: var(--ocre); padding: .1em .2em; }
+.exemplo figcaption { grid-column: 1 / -1; color: var(--apagado); font-size: .95rem; max-width: 68ch; }
+.dia { position: relative; height: 6.2rem; margin: 2.2rem 0 1.2rem; }
+.dia::before { content: ""; position: absolute; left: 0; right: 0; top: 4rem; height: 2px; background: var(--linha); }
+.dia span { position: absolute; transform: translateX(-50%); font: 500 clamp(1.3rem, 4.5vw, 2.1rem)/1 Newsreader, Georgia, serif;
+            color: var(--verde); top: 1.2rem; white-space: nowrap; }
+.dia span::after { content: ""; position: absolute; left: 50%; top: calc(2.8rem - 7px); width: 16px; height: 16px; margin-left: -8px;
+                   border-radius: 50%; background: var(--verde); }
+.dia small { position: absolute; top: 4.6rem; color: var(--apagado); font-size: .9rem; }
+.passos { list-style: none; counter-reset: p; padding: 0; margin: 1.5rem 0 0; }
+.passos li { counter-increment: p; display: grid; grid-template-columns: 2.2rem 12rem 1fr; gap: 0 1rem; padding: 1rem 0;
+             border-top: 1px solid var(--linha); align-items: baseline; }
+.passos li::before { content: counter(p); font: 500 1.35rem Newsreader, Georgia, serif; color: var(--verde); }
+.passos p { margin: 0; }
+.limites { background: var(--verde); color: #F4F6F4; border-radius: .5rem; padding: 2rem 2.2rem; }
+.limites p { max-width: 60ch; } .limites p:last-child { margin: 0; }
+pre { background: var(--papel); border: 1px solid var(--linha); border-radius: .5rem; padding: 1rem 1.2rem; overflow-x: auto;
+      font-size: .92rem; line-height: 1.6; margin: .5rem 0 1.75rem; }
+@media (max-width: 680px) {
+  .exemplo { grid-template-columns: 1fr; }
+  .passos li { grid-template-columns: 2.2rem 1fr; } .passos p { grid-column: 2; }
+  .limites { padding: 1.5rem; }
+}
+</style>
+</head>
+<body>
+<div class="pagina">
+<header class="topo">
+  <span class="marca">Prisma</span>
+  <nav aria-label="Páginas"><a href="index.html" aria-current=page>Visão geral</a><a href="animacao.html">Animação</a><a href="arquitetura.html">Decisões de arquitetura</a><a href="https://prisma-monitoramento.streamlit.app">Abrir o Prisma</a></nav>
+</header>
+<main>
+<h1>As publicações do DJEN que citam a sua OAB, num só lugar</h1>
+<p class="intro">O Prisma consulta o Diário de Justiça Eletrônico Nacional três vezes por dia, guarda cada publicação,
+resume com IA e avisa por e-mail quando sai uma nova.</p>
+
+<figure class="exemplo">
+  <div>
+    <p>Como sai no DJEN</p>
+    <p class="bruto">Intimem-se as partes para que se manifestem sobre o laudo pericial, no prazo de <mark>15 dias</mark>.
+    Após, certifique-se e voltem conclusos.</p>
+  </div>
+  <div>
+    <p>Como aparece no Prisma</p>
+    <div class="cartao">
+      <span class="selo">TJRJ</span>
+      <h3>Intimação, despacho</h3>
+      <span class="apagado">Comarca de Exemplo, 1ª Vara Cível</span>
+      <dl>
+        <dt>O que foi determinado:</dt><dd>as partes devem se manifestar sobre o laudo pericial.</dd>
+        <dt>Prazos citados:</dt><dd><mark>15 dias</mark> para manifestação.</dd>
+        <dt>Atenção:</dt><dd>depois do prazo, o processo volta para decisão.</dd>
+      </dl>
+    </div>
+  </div>
+  <figcaption>Exemplo inventado. Se o resumo citar data, prazo, valor ou número que não está no texto original, o Prisma
+  descarta o resumo e mostra só o texto.</figcaption>
+</figure>
+
+<section>
+  <h2>Três consultas por dia</h2>
+  <div class="dia" role="img" aria-label="Consultas às 8h, 12h30 e 18h">
+    <span style="left:33.3%">8h</span><span style="left:52.1%">12h30</span><span style="left:75%">18h</span>
+    <small style="left:0">0h</small><small style="right:0">24h</small>
+  </div>
+  <p>Para não esperar, use <strong>Atualizar agora</strong>: a consulta começa em até 2 minutos. Se um horário passar 45
+  minutos sem consulta, a tela mostra um aviso.</p>
+</section>
+
+<section>
+  <h2>A primeira tela</h2>
+  <p>Em <strong>Publicações</strong> aparece o que <strong>ainda falta tratar</strong>, da publicação mais nova para a mais antiga.
+  Não é só o último mês: a lista acumula até cada uma ser marcada como tratada, e nada é apagado.</p>
+  <p>Pela OAB, ela começa 30 dias antes do cadastro. Pelo número do processo, traz todas as que o DJEN tiver.</p>
+</section>
+
+<section>
+  <h2>O caminho de uma publicação</h2>
+  <ol class="passos">
+    <li><h3>Consulta</h3><p>Um servidor na AWS, em São Paulo, busca no DJEN pelas OABs e pelos processos cadastrados.</p></li>
+    <li><h3>Registro</h3><p>A publicação vai para o banco, no Supabase. Alteração ou cancelamento vira uma versão nova, e nada é apagado.</p></li>
+    <li><h3>Resumo</h3><p>A IA (Groq) resume as publicações novas, e o Prisma confere o resumo contra o texto.</p></li>
+    <li><h3>Aviso</h3><p>Cada destinatário recebe um e-mail por consulta, só quando há novidade.</p></li>
+    <li><h3>Tratamento</h3><p>No site, a advogada lê o texto integral e marca a publicação como tratada. Se o DJEN mudar o conteúdo, ela volta para a lista.</p></li>
+  </ol>
+</section>
+
+<section class="limites">
+  <h2>O que o Prisma não faz</h2>
+  <p>Ele ainda não calcula prazo e não informa o andamento do processo. O resumo é feito por IA e pode errar.</p>
+  <p>Antes de agir, leia o texto integral e confirme no tribunal.</p>
+</section>
+
+<section>
+  <h2>Dois módulos</h2>
+  <div class="rolagem" tabindex="0" role="region" aria-label="Módulos do Prisma"><table>
+    <thead><tr><th>Módulo</th><th>O que faz</th><th>Situação em 16/12/2026</th></tr></thead>
+    <tbody>
+    <tr><td><strong>1. Monitoramento</strong></td><td>Consulta, histórico, resumo, e-mail, site e controle de tratadas</td><td>No ar, em teste com a advogada</td></tr>
+    <tr><td><strong>2. Prazos</strong></td><td>Cálculo de prazo, prazos críticos e WhatsApp</td><td><strong>Ainda vai ser desenvolvido</strong></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>Próximos passos, em ordem de prioridade</h2>
+  <ol class="passos">
+    <li><h3>Cálculo de prazo</h3><p>Sugerir o vencimento a partir da publicação, com regras validadas pela advogada.</p></li>
+    <li><h3>Tela de prazos críticos</h3><p>Mostrar em destaque o que vence primeiro e avisar antes do vencimento.</p></li>
+    <li><h3>Avisos por WhatsApp</h3><p>Avisar também pelo celular. Falta escolher o serviço e ver o custo.</p></li>
+    <li><h3>Período de teste</h3><p>Usar tudo em ambiente de teste, com a conferência manual mantida, antes da versão oficial.</p></li>
+  </ol>
+  <p style="margin-top:1.5rem">O retorno da advogada sobre o módulo 1 entra desde já.</p>
+</section>
+</main>
+</div>
+</body>
+</html>
